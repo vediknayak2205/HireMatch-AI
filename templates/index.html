@@ -1,0 +1,635 @@
+
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport"
+          content="width=device-width, initial-scale=1.0">
+
+    <meta name="description"
+          content="AI-powered resume analysis and job matching platform">
+
+    <title>HireMatch AI | Resume Intelligence</title>
+
+    <link rel="stylesheet"
+          href="{{ url_for('static', filename='style.css') }}">
+</head>
+
+<body>
+
+    <div class="app-layout">
+
+        <!-- SIDEBAR -->
+
+        <aside class="sidebar">
+
+            <a href="/" class="brand">
+                <div class="brand-icon">H</div>
+
+                <div>
+                    <h2>HireMatch<span>AI</span></h2>
+                    <p>Resume Intelligence</p>
+                </div>
+            </a>
+
+            <nav class="navigation"
+                 aria-label="Main navigation">
+
+                <button type="button"
+                        class="nav-item active"
+                        data-tab="overview">
+                    <span class="nav-icon">◫</span>
+                    Overview
+                </button>
+
+                <button type="button"
+                        class="nav-item"
+                        data-tab="skills">
+                    <span class="nav-icon">◎</span>
+                    Skill Analysis
+                </button>
+
+                <button type="button"
+                        class="nav-item"
+                        data-tab="insights">
+                    <span class="nav-icon">✦</span>
+                    AI Insights
+                </button>
+
+                <button type="button"
+                        class="nav-item"
+                        data-tab="interview">
+                    <span class="nav-icon">◉</span>
+                    Interview Prep
+                </button>
+
+                <button type="button"
+                        class="nav-item"
+                        data-tab="cover">
+                    <span class="nav-icon">▤</span>
+                    Cover Letter
+                </button>
+
+            </nav>
+
+            <div class="sidebar-footer">
+
+                <button type="button"
+                        id="themeToggle"
+                        class="nav-item">
+                    <span class="nav-icon">☼</span>
+                    <span id="themeLabel">Dark Mode</span>
+                </button>
+
+                <p>Powered by Python & Gemini AI</p>
+
+            </div>
+
+        </aside>
+
+
+        <!-- MAIN WORKSPACE -->
+
+        <main class="main-content">
+
+            <header class="topbar">
+
+                <div>
+                    <h1>Resume Intelligence</h1>
+                    <p>Find your fit. Discover your skill gaps.</p>
+                </div>
+
+                <div class="header-actions">
+
+                    <button type="button"
+                            id="resetButton"
+                            class="secondary-button">
+                        New Analysis
+                    </button>
+
+                    <button type="button"
+                            id="downloadButton"
+                            class="primary-button"
+                            disabled>
+                        ↓ Download Report
+                    </button>
+
+                </div>
+
+            </header>
+
+
+            <!-- INPUT SECTION -->
+
+            <section class="input-section">
+
+                <form id="analysisForm">
+
+                    <div class="input-grid">
+
+                        <!-- Upload area -->
+
+                        <div class="panel">
+
+                            <div class="panel-heading">
+                                <h2>Upload Resume</h2>
+                                <p>PDF or DOCX, up to 5 MB</p>
+                            </div>
+
+                            <label class="drop-zone"
+                                   id="dropZone"
+                                   for="resumeInput">
+
+                                <input type="file"
+                                       id="resumeInput"
+                                       name="resume"
+                                       accept=".pdf,.docx"
+                                       required>
+
+                                <div class="upload-icon">
+                                    ↑
+                                </div>
+
+                                <h3>Drop your resume here</h3>
+
+                                <p>or click to browse files</p>
+
+                                <span class="browse-button">
+                                    Choose File
+                                </span>
+
+                                <span id="fileName"
+                                      class="file-name">
+                                    No file selected
+                                </span>
+
+                            </label>
+
+                        </div>
+
+
+                        <!-- Job description -->
+
+                        <div class="panel">
+
+                            <div class="panel-heading">
+                                <label for="jobDescription">
+                                    <h2>Job Description</h2>
+                                </label>
+
+                                <p>
+                                    Paste the requirements of
+                                    your target role.
+                                </p>
+                            </div>
+
+                            <textarea
+                                id="jobDescription"
+                                name="job_description"
+                                placeholder="Paste the complete job description here..."
+                                minlength="30"
+                                maxlength="30000"
+                                required></textarea>
+
+                            <div class="character-counter">
+                                <span id="charCount">0</span>
+                                / 30000 characters
+                            </div>
+
+                        </div>
+
+                    </div>
+
+
+                    <!-- Analysis button -->
+
+                    <div class="analyze-actions">
+
+                        <label class="ai-option">
+
+                            <input type="checkbox"
+                                   id="aiConsent"
+                                   name="ai_consent">
+
+                            <span>
+                                Enable Gemini AI insights
+                                <small>
+                                    Resume text and job description
+                                    will be sent to Google Gemini.
+                                </small>
+                            </span>
+
+                        </label>
+
+                        <button type="submit"
+                                id="analyzeButton"
+                                class="primary-button analyze-button">
+
+                            <span id="buttonText">
+                                ✦ Analyze Resume
+                            </span>
+
+                            <span id="buttonLoader"
+                                  class="spinner"
+                                  hidden></span>
+
+                        </button>
+
+                    </div>
+
+                    <div id="statusMessage"
+                         class="status-message"
+                         role="status"
+                         aria-live="polite"
+                         hidden></div>
+
+                </form>
+
+            </section>
+
+
+            <!-- EMPTY STATE -->
+
+            <section id="emptyState"
+                     class="empty-state">
+
+                <div class="empty-icon">◎</div>
+
+                <h2>Your resume analysis starts here</h2>
+
+                <p>
+                    Upload your resume and enter a job
+                    description to discover your match score,
+                    strengths and improvement opportunities.
+                </p>
+
+            </section>
+
+
+            <!-- RESULTS WORKSPACE -->
+
+            <section id="resultsSection" hidden>
+
+
+                <!-- Overview -->
+
+                <section id="tab-overview"
+                         class="tab-panel">
+
+                    <div class="section-heading">
+                        <h2>Analysis Overview</h2>
+                        <p id="analyzedFile"></p>
+                    </div>
+
+                    <div class="overview-grid">
+
+                        <!-- Match score -->
+
+                        <article class="panel score-panel">
+
+                            <h3>Overall Match Score</h3>
+
+                            <div id="scoreRing"
+                                 class="score-ring">
+
+                                <div class="score-center">
+
+                                    <strong id="matchScore">
+                                        —
+                                    </strong>
+
+                                    <small>Compatibility</small>
+
+                                </div>
+
+                            </div>
+
+                            <span id="matchLevel"
+                                  class="match-badge">
+                                Not analyzed
+                            </span>
+
+                            <p class="score-note">
+                                Custom compatibility estimate,
+                                not an official ATS score.
+                            </p>
+
+                        </article>
+
+
+                        <!-- Score breakdown -->
+
+                        <article class="panel breakdown-panel">
+
+                            <h3>Score Breakdown</h3>
+
+                            <div class="metric">
+
+                                <div>
+                                    <span>Skill Matching</span>
+                                    <strong id="skillScore">—</strong>
+                                </div>
+
+                                <div class="progress-track">
+                                    <div id="skillBar"
+                                         class="progress-fill"></div>
+                                </div>
+
+                            </div>
+
+                            <div class="metric">
+
+                                <div>
+                                    <span>Keyword Coverage</span>
+                                    <strong id="keywordScore">—</strong>
+                                </div>
+
+                                <div class="progress-track">
+                                    <div id="keywordBar"
+                                         class="progress-fill"></div>
+                                </div>
+
+                            </div>
+
+                            <div class="metric">
+
+                                <div>
+                                    <span>Text Similarity</span>
+                                    <strong id="similarityScore">—</strong>
+                                </div>
+
+                                <div class="progress-track">
+                                    <div id="similarityBar"
+                                         class="progress-fill"></div>
+                                </div>
+
+                            </div>
+
+                        </article>
+
+                    </div>
+
+
+                    <!-- Statistics -->
+
+                    <div class="stats-grid">
+
+                        <article class="stat-card">
+
+                            <span>Matched Skills</span>
+
+                            <strong id="matchedCount">—</strong>
+
+                        </article>
+
+                        <article class="stat-card">
+
+                            <span>Skill Gaps</span>
+
+                            <strong id="missingCount">—</strong>
+
+                        </article>
+
+                        <article class="stat-card">
+
+                            <span>Keywords Matched</span>
+
+                            <strong id="keywordCount">—</strong>
+
+                        </article>
+
+                        <article class="stat-card">
+
+                            <span>Resume Words</span>
+
+                            <strong id="wordCount">—</strong>
+
+                        </article>
+
+                    </div>
+
+                    <div class="overview-grid">
+
+                        <article class="panel">
+
+                            <h3>Resume Sections</h3>
+
+                            <div id="sectionList"
+                                 class="section-list"></div>
+
+                        </article>
+
+                        <article class="panel">
+
+                            <h3>Recommendations</h3>
+
+                            <div id="recommendations"
+                                 class="recommendation-list"></div>
+
+                        </article>
+
+                    </div>
+
+                </section>
+
+
+                <!-- Skill analysis -->
+
+                <section id="tab-skills"
+                         class="tab-panel"
+                         hidden>
+
+                    <div class="section-heading">
+
+                        <h2>Skill Gap Analysis</h2>
+
+                        <p>
+                            Compare your skills with
+                            the target job requirements.
+                        </p>
+
+                    </div>
+
+                    <div class="overview-grid">
+
+                        <article class="panel">
+
+                            <h3>Matched Skills</h3>
+
+                            <div id="matchedSkills"
+                                 class="skill-tags"></div>
+
+                        </article>
+
+                        <article class="panel">
+
+                            <h3>Missing Skills</h3>
+
+                            <div id="missingSkills"
+                                 class="skill-tags"></div>
+
+                        </article>
+
+                        <article class="panel">
+
+                            <h3>Matched Keywords</h3>
+
+                            <div id="matchedKeywords"
+                                 class="skill-tags"></div>
+
+                        </article>
+
+                        <article class="panel">
+
+                            <h3>Missing Keywords</h3>
+
+                            <div id="missingKeywords"
+                                 class="skill-tags"></div>
+
+                        </article>
+
+                    </div>
+
+                </section>
+
+
+                <!-- AI insights -->
+
+                <section id="tab-insights"
+                         class="tab-panel"
+                         hidden>
+
+                    <div class="section-heading">
+
+                        <h2>AI Career Insights</h2>
+
+                        <p>
+                            Personalized assessment
+                            powered by Gemini AI.
+                        </p>
+
+                    </div>
+
+                    <p id="aiNotice"
+                       class="notice"
+                       hidden></p>
+
+                    <article class="panel">
+
+                        <h3>Professional Assessment</h3>
+
+                        <p id="aiSummary"
+                           class="content-text"></p>
+
+                    </article>
+
+                    <div class="overview-grid">
+
+                        <article class="panel">
+
+                            <h3>Your Strengths</h3>
+
+                            <div id="aiStrengths"
+                                 class="recommendation-list"></div>
+
+                        </article>
+
+                        <article class="panel">
+
+                            <h3>Areas for Improvement</h3>
+
+                            <div id="aiImprovements"
+                                 class="recommendation-list"></div>
+
+                        </article>
+
+                    </div>
+
+                </section>
+
+
+                <!-- Interview preparation -->
+
+                <section id="tab-interview"
+                         class="tab-panel"
+                         hidden>
+
+                    <div class="section-heading">
+
+                        <h2>Interview Preparation</h2>
+
+                        <p>
+                            Role-specific questions and
+                            suggested learning-oriented answers.
+                        </p>
+
+                    </div>
+
+                    <div id="interviewQuestions"
+                         class="interview-list"></div>
+
+                </section>
+
+
+                <!-- Cover letter -->
+
+                <section id="tab-cover"
+                         class="tab-panel"
+                         hidden>
+
+                    <div class="section-heading">
+
+                        <h2>AI Cover Letter</h2>
+
+                        <p>
+                            A tailored draft for your target position.
+                        </p>
+
+                    </div>
+
+                    <article class="panel">
+
+                        <div class="cover-header">
+
+                            <h3>Your Cover Letter</h3>
+
+                            <button type="button"
+                                    id="copyCoverButton"
+                                    class="secondary-button"
+                                    disabled>
+
+                                Copy Letter
+
+                            </button>
+
+                        </div>
+
+                        <div id="coverLetter"
+                             class="cover-letter"
+                             aria-live="polite"></div>
+
+                    </article>
+
+                </section>
+
+            </section>
+
+
+            <footer class="main-footer">
+
+                <p>
+                    HireMatch AI · Developed by Vedik Nayak
+                </p>
+
+            </footer>
+
+        </main>
+
+    </div>
+
+    <script src="{{ url_for('static', filename='app.js') }}"></script>
+
+</body>
+
+</html>
